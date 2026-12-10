@@ -1,86 +1,90 @@
-# Stable Diffusion on NVIDIA DRIVE Thor / 车规域控上跑扩散模型（视频+音频 / 图片 两条线）
+# tela × MiniMax-H3 · NVIDIA DRIVE Thor（sm_110）移植线 — 预编译二进制 + 全套资料
 
-> 民间实测记录：在 NVIDIA DRIVE Thor 域控板（p3960-0010 / Tegra264 / sm_101a, DriveOS 7.0.3, CUDA 12.8）上，
-> 用 `stable-diffusion.cpp` 跑通**两条并列生成线** —— 一个交叉编译好的 aarch64 二进制（`sd-cli`），
-> **无需 PyTorch / ComfyUI / docker**：
+> **上游项目**：[sfumato-ai/tela](https://github.com/sfumato-ai/tela) v0.5.1（MiniMax-H3 音视频+生图裸金属 C++20/CUDA 引擎）。**原作请移步上游**；本仓是其在 **NVIDIA DRIVE Thor（aarch64 / sm_110 / CUDA 13.5.37）** 上的移植与深度优化线，含预编译二进制、交叉编译配方、部署脚本与验收记录。
 >
-> - **视频线（MiniMax-H3）**：联合视频+音频生成，43 GB 权重塞进 46 GiB 统一内存池，**必须独占池**，
->   56/124 帧与三档分辨率实测性能全部真机测量；
-> - **图片线（Z-Image-Turbo）**：文生图，权重 ≈7 GB，**可与同机常驻 LLM 服务共存**，512²/1024² 实测。
->
-> 两条线共用同一个二进制，差别只在资源画像（独占池 vs 可共存）。
->
-> Grassroots field notes: running **two parallel generation lines** on an NVIDIA DRIVE Thor automotive
-> domain controller via `stable-diffusion.cpp` — one prebuilt aarch64 binary, no PyTorch/ComfyUI:
-> **MiniMax-H3** (joint video+audio, 43 GB weights, pool-exclusive) and **Z-Image-Turbo** (text-to-image,
-> ~7 GB weights, coexists with a resident LLM). Full measured performance on real hardware.
+> 许可：tela 上游 = Sfumato Source-Available Community License v1.0（见 `docs/tela-upstream-LICENSE.txt`）；Thor 移植 overlay = MIT（见 `docs/thor-u-port/LICENSE`，© 2026 promisezackr）；权重 = 各自原许可（HF 页面为准）。**再分发条件 = 保留 LICENSE + 注明修改 + 下游同约束**（修改全量 diff 见 `docs/thor-port-modifications.patch`）。
 
-**语言 / Language**：中文（英文版规划中）
+---
 
-> 🚀 **CUDA 13 前向兼容线（2026-10-22）** — MiniMax-H3 的 ComfyUI cu130 路线，8 步生产 LoRA
-> 同口径 **289.4 s/段 vs sd.cpp 1049 s/段 = 3.63×**。无自编译件（纯官方 wheel + NVIDIA 官方 compat），
-> 已成功复现。
-> 方法致谢 [souyou233 (EnkiMa)](https://github.com/souyou233)。见 [docs/08-cuda13-forward-compat](docs/08-cuda13-forward-compat/README.md)。
+## 一句话
 
-## TL;DR
+`sfumato-ai/tela` v0.5.1 移植到 Thor（sm_110）的**已验收**路线——CUDA 13.5.37（GA）工具链预编译二进制 + 交叉编译配方 + 部署脚本 + 运行库坐标 + 权重坐标，一包齐。核心优化：**纯 INT8 权重 + 全量 BF16 `tcgen05` 张量核心（Linear + Attention 双通）**，单板端到端 5.17s 音视频生成压进 **52.16s**（比原版 tela 快 3.01×）。详见 [`docs/thor-u-port/README.md`](docs/thor-u-port/README.md)（中英双版）。
 
-| 项 | 结果 |
+## 验收结论（2026-12-09 同板 A/B：旧 CUDA 13.1 件 vs 新 CUDA 13.5 件）
+
+- **T2V** 768×448 / 124 帧：新旧 **sha256 逐位一致**，PSNR=inf，复现性二次验证逐位一致
+- **T1 I2V** 704×1280 / 141 帧：PSNR avg **36.79 dB**（门槛 32.8）+ FunASR 台词逐字命中 + 视觉 QC 过
+- 速度持平（噪声级）
+- 全过程记录：`docs/BUILD-ACCEPTANCE-NOTES.md`
+
+## 目录导览
+
+```
+binary/            预编译二进制（tela，ELF aarch64 PIE · sm_110）+ MANIFEST.sha256
+                   —— 40.8MB 走 Releases 下载（见下方「二进制下载」），不进 git 树
+docs/              BUILD-ACCEPTANCE-NOTES.md（构建/部署/验收全记录）
+                   usage-api.md（服务调用口径，已脱敏）
+                   cross-toolchain-cu135.cmake（交叉工具链）
+                   thor-port-modifications.patch（修改全量 diff，13 文件/731 行）
+                   thor-u-port/（移植仓：README 中英 + MIT LICENSE + src_overlay + scripts/systemd）
+                   build-logs/（成功件 + 两次失败记录，坑位全在 NOTES）
+                   tela-upstream-LICENSE.txt / THIRD_PARTY_NOTICES.txt
+scripts/board/     板端：serve 包装、systemd 单元、自愈合 restore_overlay.sh
+scripts/orchestration/  编排侧：传板/部署/冒烟/AB 验收/上游抓取
+tokenizer/         4 件 11M（tokenizer.json 等），放 $TELA_ROOT/tokenizer/
+weights-info/      WEIGHTS-MANIFEST.md：8 件权重精确字节 + HF 坐标（逐件核验 ✓）
+SHA256SUMS.txt     总校验表（核验：cd 包根 && sha256sum -c SHA256SUMS.txt）
+```
+
+## 二进制下载
+
+预编译二进制 `binary/tela`（40,862,112 B，ELF aarch64 PIE · sm_110 · `-cudart=shared`）随本分支 **Releases** 分发：
+
+| 文件 | 大小 | sha256 |
+|---|---|---|
+| `tela` | 40,862,112 B | `1e0712f78159e9c159b2fa500a1167cbbc455e92227c89a1c5ef621e8060e633` |
+
+下载后校验：
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+## 硬件 / 软件前置（板端）
+
+- **Thor-U 级**：NVIDIA DRIVE Thor · aarch64 · **sm_110** · 58–64G 统一内存（32G 板跑不下视频线）
+- 大页 `vm.nr_hugepages=25600`（50G）sysctl 开机固化 + 干净重启；数据分区空闲 ≥80G
+- 驱动 CUDA 13.x 系（R620 分支）；驱动过旧 → `LD_LIBRARY_PATH` 挂 compat 垫片
+- 自行构建时：CUDA 13.0+ / cuDNN 9.20+（sm_110 tcgen05 SDPA）/ CMake 3.31+ / Ninja / g++ 13+
+
+## 运行依赖去哪拿
+
+| 依赖 | 来源 |
 |---|---|
-| 框架 | `stable-diffusion.cpp`（`-M vid_gen`），无需 PyTorch / ComfyUI |
-| 权重总量 | **43 017 MB** = 文本编码器 17 376 + DiT 20 083 + VAE 5 558（全在池内） |
-| 864×480×56 帧（2.33 s 片，8 步） | **314 s**（≈5.2 分钟） |
-| 864×480×124 帧（5.17 s 片，8 步） | **953 s**（≈15.9 分钟） |
-| **1344×768×124 帧**（模型原生档，需 `te=disk`） | **4228 s**（≈70 min）—— 见 [§04](docs/04-resolution-vram/resolution-vram-measured.md) |
-| 峰值池占用 | **42.8 / 46 GiB** —— 必须独占池 |
-| 有效算力（反推） | int8 GEMM ≈ **7.6 TFLOPS**（同平台 bf16 峰值 ≈60） |
-| 温度 | 全程 48–54 °C（被动散热，无压力） |
-| 音轨 | 与视频同步产出，无需二次配音 |
+| libcudnn.so.9 全家 | PyPI `nvidia-cudnn-cu13` aarch64 wheel（或 NVIDIA 官方源），解到 `$TELA_ROOT/lib/` |
+| libnvrtc.so.13 + builtins | PyPI `nvidia-cuda-nvrtc` wheel；放好后 `ln -sf libnvrtc-builtins.so.13.0.88 libnvrtc-builtins.so.13.0` |
+| libcudart.so.13 + libcublasLt.so.13 + compat 垫片 | CUDA 13.5.37 官方 runtime wheel + `cuda-compat-orin` deb |
+| ffmpeg / ffprobe | 自行编译或静态构建包（本分支不带，避免体积） |
+| 权重（8 件 66.7G） | **HF 自拉**（本分支不含）：`weights-info/WEIGHTS-MANIFEST.md`，坐标逐件核验过字节 |
+| tela 源码 | 上游公开：`github.com/sfumato-ai/tela` tag `v0.5.1` |
 
-**一句话**：能跑，但它是"**独占池 + 分钟级**"的负载 —— 适合后台批量出片，不适合交互式秒回。
+## 快速开始
 
-## 文档导航
+```bash
+# 1. 放置权重（按 WEIGHTS-MANIFEST.md 的 HF 坐标自拉）
+# 2. 配置大页池
+sudo sysctl -w vm.nr_hugepages=25600
+# 3. 启动服务（见 docs/usage-api.md 与 scripts/board/serve-tela-thor.sh）
+./tela serve --models "$TELA_ROOT/models" --checkpoint ... --listen 0.0.0.0:8765
+# 4. 健康检查
+curl http://127.0.0.1:8765/health
+```
 
-> 两条线共用同一个二进制（`sd-cli`，见 [Releases](https://github.com/isenlink/thor-minimax-h3/releases)）。
-> 先读 [05 预编译二进制](docs/05-prebuilt-binary/prebuilt-binary-quickstart.md) 下载上板，再按你要的线走对应 quickstart。
->
-> **⚡ GitHub 下载慢/不通时，走百度网盘镜像**（`sd-cpp-thor-sm101-20260917.tar.gz`，111 MB，内容 = sd-cli + sd-server + SHA256SUMS）：
-> 🔗 **<https://pan.baidu.com/s/1-FiOwmedrh6bMgVGnM14mA?pwd=vxrw>** （提取码 `vxrw`，解包后 `sha256sum -c SHA256SUMS` 核验）
+完整调用口径（生图 / 视频 / 显存管理 / 常见报错）见 [`docs/usage-api.md`](docs/usage-api.md)。
 
-| 文档 | 内容 |
-|---|---|
-| **视频线（MiniMax-H3，带音轨）** | |
-| [docs/02-h3-video-audio/minimax-h3-quickstart.md](docs/02-h3-video-audio/minimax-h3-quickstart.md) | **视频线下载即用**：四件套权重来源与校验值、**独占池**流程、带 `--audio-vae` 的完整命令、产出验声、实测、排障 |
-| [docs/02-h3-video-audio/h3-video-audio.md](docs/02-h3-video-audio/h3-video-audio.md) | 视频线深入篇：内存预算、权重选型与两个格式陷阱、GGUF 头部比对法、池门禁脚本、实测性能、踩坑清单、复现清单 |
-| [docs/04-resolution-vram/resolution-vram-measured.md](docs/04-resolution-vram/resolution-vram-measured.md) | 分辨率上限与显存腾挪实测：`te=disk` 腾出 15.88 GiB、三档分辨率 × 耗时 × 显存、1344×768 跑通、提示词配方、交付前自检 |
-| **图片线（Z-Image-Turbo，文生图）** | |
-| [docs/07-z-image/z-image-quickstart.md](docs/07-z-image/z-image-quickstart.md) | **图片线下载即用**：三件套权重与校验值、**不需独占池**（可与常驻 LLM 共存）、完整参数速查、批量脚本、多档位实测、排障、调优 |
-| [docs/08-cuda13-forward-compat/README.md](docs/08-cuda13-forward-compat/README.md) | **CUDA 13 前向兼容线（ComfyUI cu130）**：H3 提速 3.63× 的复现清单（官方 wheel + NVIDIA compat deb，无自编译件），含 SHA256 / 版本锁 / 安装顺序 / 实测 / 状态 |
-| **通用（两条线共用）** | |
-| [docs/05-prebuilt-binary/prebuilt-binary-quickstart.md](docs/05-prebuilt-binary/prebuilt-binary-quickstart.md) | 预编译二进制下载即用：平台判断、下载校验、上板 5 步、模型获取与 GGUF 头部比对、常见错误对照、构建来源 |
-| [docs/06-http-api/http-api-deployment.md](docs/06-http-api/http-api-deployment.md) | 把出图部署成 HTTP 服务（给别的程序/Agent 调用）：前置检查 → 上传 → systemd → 自检 → 排障 + 单文件实现 |
-| [docs/03-troubleshooting/troubleshooting.md](docs/03-troubleshooting/troubleshooting.md) | 按症状索引的踩坑速查表（与主文档 §五 同步） |
-| [scripts/sd-pool-gate.sh](scripts/sd-pool-gate.sh) | 池门禁入口脚本：检测 GPU 占用 → 自动让池 → 跑完自动恢复（`status` / `zimage` / `h3`） |
-| [scripts/zimage-api.py](scripts/zimage-api.py) + [zimage-api.service](scripts/zimage-api.service) | 按需 HTTP 出图服务（OpenAI/A1111 兼容、异步 job、产物直链、空闲零显存）+ systemd 单元 |
-| [samples/](samples/README.md) | 两条线实测产物：视频线三档分辨率 + 56/124 帧成片（带音轨）、图片线 512²/1024² 出图 |
+## 许可与署名
 
-## 核心要点（三分钟版）
-
-1. **统一内存 = 大页池**。CUDA 侧一切占用必须落在 `nr_hugepages × 2 MiB` 的池内（本机 23552 页 = 46 GiB）。
-   **永远不要写 `nr_hugepages=0` 去"腾显存"** —— 那会把池清掉，表现为"假 OOM"。
-2. **独占池是硬约束**。H3 权重 43 GB 贴着 46 GiB 上限，与同机常驻 LLM 服务（36.7 GiB）互斥。
-   门禁脚本自动完成"停服务 → 等 nvmap 归零 → 跑 → 恢复服务"。
-3. **权重格式两个陷阱**：
-   - ComfyUI 打包的 DiT GGUF 头部 `general.architecture = wan`，`sd.cpp` 无 comfy 兼容分支，加载必败；
-   - 同目录的文本编码器 GGUF **可以**直接复用（逐张量比对同构），省一次 17 GiB 下载。
-   - **通用手法**：GGUF 头部就是张量清单，HTTP Range 拉前几百 KB 即可完整比对，比下载快 100 倍（见主文档 §2.2）。
-4. **瓶颈在算力不在带宽**。int8 GEMM 有效算力 ≈7.6 TFLOPS（bf16 峰值 ≈60），换量化档位不改变量级；
-   56 帧档性价比最优（5.2 分钟换 2.33 秒成片）。
-
-## 环境与复现
-
-DRIVE Thor（p3960-0010 / Tegra264 / sm_101a）· DriveOS 7.0.3 · CUDA 12.8 · aarch64 交叉编译 `stable-diffusion.cpp`。
-完整复现步骤见主文档 [§六 复现清单](docs/02-h3-video-audio/h3-video-audio.md#六复现清单)。
-
-## License
-
-MIT —— 见 [LICENSE](LICENSE)。
+- 上游 [sfumato-ai/tela](https://github.com/sfumato-ai/tela) v0.5.1 — Sfumato Source-Available Community License v1.0
+- Thor 移植 overlay — MIT（© 2026 promisezackr），见 `docs/thor-u-port/LICENSE`
+- 第三方组件通知 — `docs/THIRD_PARTY_NOTICES.txt`（CUTLASS BSD-3 等）
+- 权重 — 各自原许可（MiniMax H3 Community License Agreement 等，HF 页面为准）
