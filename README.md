@@ -40,15 +40,19 @@
 
 ## 文档导航
 
-> 两条线共用同一个二进制（`sd-cli`，见 [Releases](https://github.com/isenlink/thor-minimax-h3/releases)）。
+> **🚀 当前推荐：tela 线（2026-12-10）** — `sfumato-ai/tela` v0.5.1 引擎移植到 Thor sm_110，
+> 纯 INT8 + tcgen05 张量核心，**比 sd.cpp 快 3×**（5.17s 音视频生成 52.16s 端到端）。
+> 预编译二进制见 [Releases · tela-v0.5.1-cu135-thor-sm110](https://github.com/isenlink/thor-minimax-h3/releases/tag/tela-v0.5.1-cu135-thor-sm110)，
+> 全套脚本/文档/权重坐标见分支 [`tela-thor-sm110-cu135`](https://github.com/isenlink/thor-minimax-h3/tree/tela-thor-sm110-cu135)。
+> **新访问者直接走这条线即可。**
+>
+> ---
+>
+> **📦 历史线：sd.cpp（stable-diffusion.cpp，2026-09）** — 早期交叉编译路线，两条线共用同一个二进制（`sd-cli`，见 [Releases](https://github.com/isenlink/thor-minimax-h3/releases)）。
 > 先读 [05 预编译二进制](docs/05-prebuilt-binary/prebuilt-binary-quickstart.md) 下载上板，再按你要的线走对应 quickstart。
 >
 > **⚡ GitHub 下载慢/不通时，走百度网盘镜像**（`sd-cpp-thor-sm101-20260917.tar.gz`，111 MB，内容 = sd-cli + sd-server + SHA256SUMS）：
 > 🔗 **<https://pan.baidu.com/s/1-FiOwmedrh6bMgVGnM14mA?pwd=vxrw>** （提取码 `vxrw`，解包后 `sha256sum -c SHA256SUMS` 核验）
->
-> **🆕 tela 新线（2026-12-10）** — `sfumato-ai/tela` v0.5.1 引擎移植到 Thor sm_110，纯 INT8 + tcgen05 张量核心，
-> 比 sd.cpp 快 3×。预编译二进制见 [Releases · tela-v0.5.1-cu135-thor-sm110](https://github.com/isenlink/thor-minimax-h3/releases/tag/tela-v0.5.1-cu135-thor-sm110)，
-> 全套脚本/文档/权重坐标见分支 [`tela-thor-sm110-cu135`](https://github.com/isenlink/thor-minimax-h3/tree/tela-thor-sm110-cu135)。
 
 | 文档 | 内容 |
 |---|---|
