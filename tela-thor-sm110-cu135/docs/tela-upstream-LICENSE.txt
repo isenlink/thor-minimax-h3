@@ -1,0 +1,77 @@
+Sfumato Source-Available Community License
+Version 1.0 — December 2026
+
+Copyright (c) 2026 Sfumato AI (https://github.com/sfumato-ai/tela)
+Commercial licensing contact: francesco@sfumato.ai
+
+1. Definitions
+
+"Software" means the tela source code, CUDA kernels, headers, scripts,
+documentation, and accompanying files made available under this License.
+
+"Licensor" means Sfumato AI.
+
+"You" (or "Your") means an individual or Legal Entity exercising permissions
+granted by this License.
+
+"Legal Entity" means the union of an acting entity and all other entities
+that control, are controlled by, or are under common control with that
+entity ("control" meaning direct or indirect power to direct management or
+ownership of 50% or more of outstanding shares or beneficial ownership).
+
+"Revenue or Funding Threshold" means USD $1,000,000 in either:
+  (a) annual gross revenue (in the most recent fiscal year or trailing
+      twelve months), OR
+  (b) total cumulative external funding raised (equity, debt, or grants),
+measured across Your entire Legal Entity (including parent companies,
+subsidiaries, and affiliates).
+
+2. Free Community License Grant
+
+Subject to the terms and conditions of this License, Licensor hereby grants
+You a worldwide, non-exclusive, no-charge, royalty-free, revocable copyright
+and patent license to use, copy, modify, compile, merge, and distribute the
+Software (in Source or Object form), PROVIDED THAT You are one of:
+
+  (a) an individual using the Software for personal, hobbyist, or
+      non-commercial purposes;
+  (b) an accredited academic or non-profit research institution using the
+      Software strictly for non-commercial research or education; OR
+  (c) a Legal Entity whose annual gross revenue AND total cumulative external
+      funding are EACH strictly less than USD $1,000,000 (the "Revenue or
+      Funding Threshold").
+
+3. Commercial License Requirement
+
+If You are a Legal Entity that meets or exceeds the Revenue or Funding
+Threshold (USD $1,000,000 in annual gross revenue OR USD $1,000,000 in total
+cumulative external funding), You MAY NOT use, deploy, integrate, host,
+offer as a service, or distribute the Software in production or commercial
+operations without first obtaining a separate paid Commercial License from
+Licensor.
+
+To obtain a Commercial License, contact: francesco@sfumato.ai
+
+4. Conditions on Redistribution
+
+Any permitted redistribution of the Software or derivative works in Source
+or Object form must:
+  (a) retain this License file and all copyright notices intact;
+  (b) clearly indicate any modifications made to the original files; and
+  (c) remain subject to this License (including Section 3's Commercial
+      License Requirement for downstream recipients).
+
+5. Third-Party Model Weights
+
+This License governs only the tela Software. Pretrained model weights
+(including MiniMax-H3, Qwen3-VL, BigVGAN, Ostris VAE, and community LoRAs)
+remain subject to their respective original licenses.
+
+6. Disclaimer of Warranty and Limitation of Liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM,
+OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

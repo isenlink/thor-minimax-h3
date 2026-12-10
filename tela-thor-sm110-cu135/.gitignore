@@ -1,0 +1,7 @@
+# 大体积二进制与运行库不进 git 树（走 Releases / PyPI / NVIDIA 官方源）
+binary/
+runtime-libs/
+docs/acceptance-artifacts/
+*.tar
+*.tar.gz
+*.tar.xz

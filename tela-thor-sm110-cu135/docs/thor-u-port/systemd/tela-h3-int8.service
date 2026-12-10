@@ -1,0 +1,22 @@
+[Unit]
+Description=Tela MiniMax-H3 Pure INT8 + Full tcgen05 Persistent Server (Automotive Thor-U sm_110)
+After=network.target thor-hugepages.service
+
+[Service]
+Type=simple
+# Adjust wrapper / binary / model paths to your CUDA 13 environment
+ExecStart=/opt/tela-thor-u/cuda13-exec.sh /work/tela-build/tela serve \
+  --models /workspace/models/h3_int8 \
+  --checkpoint minimax_h3_fl2va_pruned_int8_convrot.safetensors \
+  --lora minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors \
+  --quant dit=int8 --quant attn=fp8 --quant text=int8 \
+  --spark off --cuda-graph on \
+  --preload-codecs off \
+  --listen 0.0.0.0:8765
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/var/log/tela-h3-int8.log
+StandardError=append:/var/log/tela-h3-int8.log
+
+[Install]
+WantedBy=multi-user.target

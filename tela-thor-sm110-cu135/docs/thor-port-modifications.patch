@@ -1,0 +1,731 @@
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/CMakeLists.txt <build-host>/tela-thor-u-20261207/src/native/CMakeLists.txt
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/CMakeLists.txt	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/CMakeLists.txt	2026-12-07 23:56:23.993768867 +0800
+@@ -115,6 +115,18 @@
+ target_link_libraries(h3_kernels PUBLIC h3_core CUDA::cublasLt)
+ target_include_directories(h3_kernels SYSTEM PRIVATE third_party/cutlass/include)
+ h3_apply_warnings(h3_kernels)
++if(EXISTS "/opt/venv/lib/python3.12/site-packages/nvidia/cudnn/lib/libcudnn.so.9")
++  target_compile_definitions(h3_kernels PRIVATE H3_USE_CUDNN_SDPA=1)
++  target_include_directories(h3_kernels SYSTEM PRIVATE
++    /opt/venv/lib/python3.12/site-packages/include
++    /opt/venv/lib/python3.12/site-packages/nvidia/cudnn/include
++  )
++  target_link_libraries(h3_kernels PUBLIC
++    /opt/venv/lib/python3.12/site-packages/nvidia/cudnn/lib/libcudnn.so.9
++    CUDA::nvrtc
++  )
++  target_link_options(h3_kernels INTERFACE "-Wl,-rpath,/opt/venv/lib/python3.12/site-packages/nvidia/cudnn/lib")
++endif()
+ if(_h3_kernel_120a_sources AND H3_HAS_SM120A_ENABLED)
+   add_library(h3_kernels_120a OBJECT ${_h3_kernel_120a_sources})
+   target_include_directories(h3_kernels_120a PRIVATE ${PROJECT_SOURCE_DIR}/src ${PROJECT_SOURCE_DIR}/include)
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/engine/engine_internal.h <build-host>/tela-thor-u-20261207/src/native/src/engine/engine_internal.h
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/engine/engine_internal.h	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/engine/engine_internal.h	2026-12-07 23:56:23.993768867 +0800
+@@ -31,11 +31,7 @@
+   h3_engine& operator=(const h3_engine&) = delete;
+   ~h3_engine() {
+     if (cudaSetDevice(options.device) != cudaSuccess) (void)cudaGetLastError();
+-    if (pipeline && stream) {
+-      try {
+-        pipeline->free_vram(stream);
+-      } catch (...) {}
+-    }
++    if (stream) (void)cudaStreamSynchronize(stream);
+     pipeline.reset();
+     if (stream) {
+       (void)cudaStreamDestroy(stream);
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/gpu/profile.cpp <build-host>/tela-thor-u-20261207/src/native/src/gpu/profile.cpp
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/gpu/profile.cpp	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/gpu/profile.cpp	2026-12-07 23:56:23.993768867 +0800
+@@ -67,7 +67,7 @@
+ attn::Device device(const Facts& facts) { return {.sms = facts.sms, .smem_per_sm = facts.smem_per_sm, .l2 = facts.l2}; }
+ 
+ Profile pick(const Facts& facts, const Overrides& overrides) {
+-  const bool tested = facts.cc == 86 || facts.cc == 89 || facts.has_fp4;
++  const bool tested = facts.cc == 86 || facts.cc == 89 || facts.cc == 110 || facts.has_fp4;
+   Profile profile{.facts = facts, .support = tested ? Support::tested : Support::untested};
+   Precision& p = profile.precision;
+   p.weights = choose("weights", overrides.weights, linear::Format::int8, facts);
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/attn/attn.cu <build-host>/tela-thor-u-20261207/src/native/src/kernels/attn/attn.cu
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/attn/attn.cu	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/kernels/attn/attn.cu	2026-12-07 23:56:23.993768867 +0800
+@@ -1,4 +1,5 @@
+ #include "kernels/attn/attn.h"
++#include "kernels/attn/cudnn_sdpa.h"
+ #include "kernels/attn/phases.h"
+ #include "kernels/attn/spark/buffers.h"
+ 
+@@ -62,6 +63,7 @@
+   if (overlaps(args.workspace, need, args.qkv, qkv_bytes) || overlaps(args.workspace, need, args.out, out_bytes) ||
+       overlaps(args.qkv, qkv_bytes, args.out, out_bytes))
+     throw std::runtime_error("attend: dense workspace, qkv and out must be disjoint");
++  if (try_attend_dense_cudnn(args, src, stream)) return;
+   const DenseOperands ops = carve_dense(args.path, args.workspace, args.rows, args.heads);
+   prepare_dense(args.path, src, plan.order, args.rows, args.heads, ops, stream);
+   run_dense(args.path, src, plan.order, args.rows, args.heads, ops, pick_shape(args.path, args.device), args.out, stream);
+只在 <build-host>/tela-thor-u-20261207/src/native/src/kernels/attn 中存在：cudnn_sdpa.cu
+只在 <build-host>/tela-thor-u-20261207/src/native/src/kernels/attn 中存在：cudnn_sdpa.h
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/linear/int8.cu <build-host>/tela-thor-u-20261207/src/native/src/kernels/linear/int8.cu
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/linear/int8.cu	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/kernels/linear/int8.cu	2026-12-07 23:56:23.994799091 +0800
+@@ -15,8 +15,12 @@
+ #include <cutlass/gemm/threadblock/threadblock_swizzle.h>
+ #include <cutlass/epilogue/threadblock/fusion/visitors.hpp>
+ 
++#include <cublasLt.h>
++#include <map>
++#include <mutex>
+ #include <stdexcept>
+ #include <string>
++#include <tuple>
+ 
+ namespace h3::linear {
+ 
+@@ -1077,6 +1081,274 @@
+   CUDA_CHECK(cudaGetLastError());
+ }
+ 
++// ---- Blackwell sm_110 tcgen05 INT8 GEMM via cuBLASLt + vectorized epilogues ----
++constexpr std::size_t k_lt_i32_elems = std::size_t(128) << 20;  // 512 MiB reusable int32 scratch
++
++__global__ void epi_bf16_kernel(const std::int32_t* __restrict__ acc, const float* __restrict__ xs,
++                                const float* __restrict__ ws, const __nv_bfloat16* __restrict__ bias,
++                                __nv_bfloat16* __restrict__ y, int M, int N) {
++  const std::size_t idx = (std::size_t(blockIdx.x) * blockDim.x + threadIdx.x) * 4;
++  const std::size_t total = std::size_t(M) * N;
++  if (idx + 3 >= total) return;
++  const int r = int(idx / N);
++  const int c = int(idx - std::size_t(r) * N);
++  const float xsc = xs[r];
++  const ::int4 a = *reinterpret_cast<const ::int4*>(acc + idx);
++  const float4 wsc = *reinterpret_cast<const float4*>(ws + c);
++  float v0 = float(a.x) * xsc * wsc.x;
++  float v1 = float(a.y) * xsc * wsc.y;
++  float v2 = float(a.z) * xsc * wsc.z;
++  float v3 = float(a.w) * xsc * wsc.w;
++  if (bias) {
++    const uint2 b = *reinterpret_cast<const uint2*>(bias + c);
++    const float2 b0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&b.x));
++    const float2 b1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&b.y));
++    v0 += b0.x; v1 += b0.y; v2 += b1.x; v3 += b1.y;
++  }
++  const __nv_bfloat162 o0 = __floats2bfloat162_rn(v0, v1);
++  const __nv_bfloat162 o1 = __floats2bfloat162_rn(v2, v3);
++  *reinterpret_cast<uint2*>(y + idx) =
++      make_uint2(*reinterpret_cast<const uint32_t*>(&o0), *reinterpret_cast<const uint32_t*>(&o1));
++}
++
++__global__ void epi_gate_kernel(const std::int32_t* __restrict__ acc, const float* __restrict__ xs,
++                                const float* __restrict__ ws, const __nv_bfloat16* __restrict__ bias,
++                                const float* __restrict__ table, int stride, const norm::Range* ranges, int count,
++                                const std::int32_t* row_mod, int begin_row, __nv_bfloat16* __restrict__ h_at,
++                                int M, int N) {
++  const std::size_t idx = (std::size_t(blockIdx.x) * blockDim.x + threadIdx.x) * 4;
++  const std::size_t total = std::size_t(M) * N;
++  if (idx + 3 >= total) return;
++  const int r = int(idx / N);
++  const int c = int(idx - std::size_t(r) * N);
++  const float xsc = xs[r];
++  const ::int4 a = *reinterpret_cast<const ::int4*>(acc + idx);
++  const float4 wsc = *reinterpret_cast<const float4*>(ws + c);
++  float v0 = float(a.x) * xsc * wsc.x;
++  float v1 = float(a.y) * xsc * wsc.y;
++  float v2 = float(a.z) * xsc * wsc.z;
++  float v3 = float(a.w) * xsc * wsc.w;
++  if (bias) {
++    const uint2 b = *reinterpret_cast<const uint2*>(bias + c);
++    const float2 b0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&b.x));
++    const float2 b1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&b.y));
++    v0 += b0.x; v1 += b0.y; v2 += b1.x; v3 += b1.y;
++  }
++  const int mod = norm::find_mod(ranges, count, row_mod, begin_row + r);
++  const float4 gv = *reinterpret_cast<const float4*>(table + std::size_t(mod) * stride + c);
++  const uint2 hraw = *reinterpret_cast<const uint2*>(h_at + idx);
++  const float2 h0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&hraw.x));
++  const float2 h1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&hraw.y));
++  const __nv_bfloat162 o0 = __floats2bfloat162_rn(fmaf(v0, gv.x, h0.x), fmaf(v1, gv.y, h0.y));
++  const __nv_bfloat162 o1 = __floats2bfloat162_rn(fmaf(v2, gv.z, h1.x), fmaf(v3, gv.w, h1.y));
++  *reinterpret_cast<uint2*>(h_at + idx) =
++      make_uint2(*reinterpret_cast<const uint32_t*>(&o0), *reinterpret_cast<const uint32_t*>(&o1));
++}
++
++__global__ void epi_swiglu_kernel(const std::int32_t* __restrict__ acc, const float* __restrict__ xs,
++                                  const float* __restrict__ ws, const __nv_bfloat16* __restrict__ bias,
++                                  __nv_bfloat16* __restrict__ y, int M, int H) {
++  const std::size_t idx = (std::size_t(blockIdx.x) * blockDim.x + threadIdx.x) * 4;
++  const std::size_t total = std::size_t(M) * H;
++  if (idx + 3 >= total) return;
++  const int r = int(idx / H);
++  const int c = int(idx - std::size_t(r) * H);
++  const std::size_t row_off = std::size_t(r) * (2 * H);
++  const float xsc = xs[r];
++  const ::int4 ag = *reinterpret_cast<const ::int4*>(acc + row_off + c);
++  const ::int4 au = *reinterpret_cast<const ::int4*>(acc + row_off + H + c);
++  const float4 wsg = *reinterpret_cast<const float4*>(ws + c);
++  const float4 wsu = *reinterpret_cast<const float4*>(ws + H + c);
++  float g0 = float(ag.x) * xsc * wsg.x, g1 = float(ag.y) * xsc * wsg.y;
++  float g2 = float(ag.z) * xsc * wsg.z, g3 = float(ag.w) * xsc * wsg.w;
++  float u0 = float(au.x) * xsc * wsu.x, u1 = float(au.y) * xsc * wsu.y;
++  float u2 = float(au.z) * xsc * wsu.z, u3 = float(au.w) * xsc * wsu.w;
++  if (bias) {
++    const uint2 bg = *reinterpret_cast<const uint2*>(bias + c);
++    const uint2 bu = *reinterpret_cast<const uint2*>(bias + H + c);
++    const float2 bg0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bg.x));
++    const float2 bg1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bg.y));
++    const float2 bu0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bu.x));
++    const float2 bu1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bu.y));
++    g0 += bg0.x; g1 += bg0.y; g2 += bg1.x; g3 += bg1.y;
++    u0 += bu0.x; u1 += bu0.y; u2 += bu1.x; u3 += bu1.y;
++  }
++  const __nv_bfloat162 o0 = __floats2bfloat162_rn(__fdividef(g0, 1.f + __expf(-g0)) * u0,
++                                                  __fdividef(g1, 1.f + __expf(-g1)) * u1);
++  const __nv_bfloat162 o1 = __floats2bfloat162_rn(__fdividef(g2, 1.f + __expf(-g2)) * u2,
++                                                  __fdividef(g3, 1.f + __expf(-g3)) * u3);
++  *reinterpret_cast<uint2*>(y + idx) =
++      make_uint2(*reinterpret_cast<const uint32_t*>(&o0), *reinterpret_cast<const uint32_t*>(&o1));
++}
++
++template <int Passes>
++__global__ void __launch_bounds__(warps * 32)
++epi_swiglu_convrot_quant_kernel(const std::int32_t* __restrict__ acc, const float* __restrict__ xs,
++                                const float* __restrict__ ws, const __nv_bfloat16* __restrict__ bias,
++                                std::int8_t* __restrict__ out_codes, float* __restrict__ out_scale, int H) {
++  constexpr int k_hw = warps * 2;
++  __shared__ float warp_peak[warps];
++  __shared__ float scratch[k_hw * smem_group_stride];
++  const int row = blockIdx.x, warp = threadIdx.x / 32, lane = threadIdx.x % 32, n_groups = H / group;
++  const int sub = lane >> 4, t = lane & 15, hw = warp * 2 + sub;
++  const unsigned half_mask = sub == 0 ? 0x0000ffffu : 0xffff0000u;
++  float* sm = scratch + hw * smem_group_stride;
++  const float xsc = xs[row];
++  const std::size_t acc_row = std::size_t(row) * (2 * H);
++
++  float v[Passes][16];
++  float peak = 0.f;
++#pragma unroll
++  for (int p = 0; p < Passes; ++p) {
++    const int g = hw + p * k_hw;
++    if (g >= n_groups) continue;
++    const int col0 = g * group + 16 * t;
++#pragma unroll
++    for (int q = 0; q < 4; ++q) {
++      const int c = col0 + 4 * q;
++      const ::int4 ag = *reinterpret_cast<const ::int4*>(acc + acc_row + c);
++      const ::int4 au = *reinterpret_cast<const ::int4*>(acc + acc_row + H + c);
++      const float4 wsg = *reinterpret_cast<const float4*>(ws + c);
++      const float4 wsu = *reinterpret_cast<const float4*>(ws + H + c);
++      float g0 = float(ag.x) * xsc * wsg.x, g1 = float(ag.y) * xsc * wsg.y;
++      float g2 = float(ag.z) * xsc * wsg.z, g3 = float(ag.w) * xsc * wsg.w;
++      float u0 = float(au.x) * xsc * wsu.x, u1 = float(au.y) * xsc * wsu.y;
++      float u2 = float(au.z) * xsc * wsu.z, u3 = float(au.w) * xsc * wsu.w;
++      if (bias) {
++        const uint2 bg = *reinterpret_cast<const uint2*>(bias + c);
++        const uint2 bu = *reinterpret_cast<const uint2*>(bias + H + c);
++        const float2 bg0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bg.x));
++        const float2 bg1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bg.y));
++        const float2 bu0 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bu.x));
++        const float2 bu1 = __bfloat1622float2(*reinterpret_cast<const __nv_bfloat162*>(&bu.y));
++        g0 += bg0.x; g1 += bg0.y; g2 += bg1.x; g3 += bg1.y;
++        u0 += bu0.x; u1 += bu0.y; u2 += bu1.x; u3 += bu1.y;
++      }
++      v[p][4 * q + 0] = __fdividef(g0, 1.f + __expf(-g0)) * u0;
++      v[p][4 * q + 1] = __fdividef(g1, 1.f + __expf(-g1)) * u1;
++      v[p][4 * q + 2] = __fdividef(g2, 1.f + __expf(-g2)) * u2;
++      v[p][4 * q + 3] = __fdividef(g3, 1.f + __expf(-g3)) * u3;
++    }
++    rotate_group16(v[p], sm, t, half_mask);
++#pragma unroll
++    for (int j = 0; j < 16; ++j) peak = fmaxf(peak, fabsf(v[p][j]));
++  }
++#pragma unroll
++  for (int offset = 16; offset > 0; offset >>= 1) peak = fmaxf(peak, __shfl_xor_sync(all_lanes, peak, offset));
++  if (lane == 0) warp_peak[warp] = peak;
++  __syncthreads();
++  for (int w = 0; w < warps; ++w) peak = fmaxf(peak, warp_peak[w]);
++  const float top = fmaxf(peak, 1e-30f), inverse = 127.f / top;
++  if (threadIdx.x == 0) out_scale[row] = top / 127.f;
++#pragma unroll
++  for (int p = 0; p < Passes; ++p) {
++    const int g = hw + p * k_hw;
++    if (g >= n_groups) continue;
++    const std::size_t at = std::size_t(row) * H + g * group + 16 * t;
++    std::int8_t out[16];
++#pragma unroll
++    for (int j = 0; j < 16; ++j) {
++      out[j] = static_cast<std::int8_t>(fminf(127.f, fmaxf(-127.f, rintf(v[p][j] * inverse))));
++    }
++    l2::st16<l2::Evict::first>(out_codes + at, *reinterpret_cast<const uint4*>(out), l2::policy<l2::Evict::first>());
++  }
++}
++
++template <int Passes = 1>
++void launch_epi_swiglu_quant(int passes, const std::int32_t* acc, const float* xs, const float* ws,
++                             const __nv_bfloat16* bias, std::int8_t* codes, float* scale, int rows, int H,
++                             cudaStream_t stream) {
++  if (passes <= Passes) {
++    epi_swiglu_convrot_quant_kernel<Passes><<<rows, warps * 32, 0, stream>>>(acc, xs, ws, bias, codes, scale, H);
++    CUDA_CHECK(cudaGetLastError());
++  } else if constexpr (Passes < max_passes) {
++    launch_epi_swiglu_quant<Passes + 1>(passes, acc, xs, ws, bias, codes, scale, rows, H, stream);
++  }
++}
++
++struct LtInt8Plan {
++  cublasLtMatmulDesc_t op = nullptr;
++  cublasLtMatrixLayout_t la = nullptr, lb = nullptr, lc = nullptr;
++  cublasLtMatmulAlgo_t algo{};
++  bool ok = false;
++};
++
++struct LtInt8State {
++  std::mutex mu;
++  cublasLtHandle_t lt = nullptr;
++  std::int32_t* scratch = nullptr;
++  bool init_failed = false;
++  std::map<std::tuple<int, int, int>, LtInt8Plan> plans;
++
++  bool ensure_ready(bool is_capturing) {
++    if (lt && scratch) return true;
++    if (init_failed || is_capturing) return false;
++    if (!lt && cublasLtCreate(&lt) != CUBLAS_STATUS_SUCCESS) { init_failed = true; return false; }
++    if (!scratch && cudaMalloc(&scratch, k_lt_i32_elems * sizeof(std::int32_t)) != cudaSuccess) {
++      (void)cudaGetLastError();
++      init_failed = true;
++      return false;
++    }
++    return true;
++  }
++
++  const LtInt8Plan* get_plan(int m, int n, int k, bool is_capturing) {
++    const auto key = std::make_tuple(m, n, k);
++    auto it = plans.find(key);
++    if (it != plans.end()) return it->second.ok ? &it->second : nullptr;
++    if (is_capturing) return nullptr;
++    LtInt8Plan p;
++    cublasOperation_t ta = CUBLAS_OP_T, tb = CUBLAS_OP_N;
++    cublasLtMatmulPreference_t pref = nullptr;
++    cublasLtMatmulHeuristicResult_t heur[8]{};
++    int found = 0;
++    std::size_t ws = 0;
++    bool ok = cublasLtMatmulDescCreate(&p.op, CUBLAS_COMPUTE_32I, CUDA_R_32I) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatmulDescSetAttribute(p.op, CUBLASLT_MATMUL_DESC_TRANSA, &ta, sizeof(ta)) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatmulDescSetAttribute(p.op, CUBLASLT_MATMUL_DESC_TRANSB, &tb, sizeof(tb)) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatrixLayoutCreate(&p.la, CUDA_R_8I, k, n, k) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatrixLayoutCreate(&p.lb, CUDA_R_8I, k, m, k) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatrixLayoutCreate(&p.lc, CUDA_R_32I, n, m, n) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatmulPreferenceCreate(&pref) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatmulPreferenceSetAttribute(pref, CUBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &ws, sizeof(ws)) == CUBLAS_STATUS_SUCCESS &&
++              cublasLtMatmulAlgoGetHeuristic(lt, p.op, p.la, p.lb, p.lc, p.lc, pref, 8, heur, &found) == CUBLAS_STATUS_SUCCESS &&
++              found > 0 && heur[0].state == CUBLAS_STATUS_SUCCESS;
++    if (pref) cublasLtMatmulPreferenceDestroy(pref);
++    if (ok) { p.algo = heur[0].algo; p.ok = true; }
++    auto [ins, _] = plans.emplace(key, p);
++    return ins->second.ok ? &ins->second : nullptr;
++  }
++};
++
++LtInt8State& lt_i8_state() {
++  static LtInt8State st;
++  return st;
++}
++
++template <class RunEpi>
++bool try_lt_int8_chunked(const Coded& x, const Weight& w, cudaStream_t stream, RunEpi&& run_epi) {
++  const int m = x.rows, n = w.rows, k = w.cols;
++  if (m < 1 || (n & 3) != 0 || (k & 15) != 0) return false;
++  cudaStreamCaptureStatus cap = cudaStreamCaptureStatusNone;
++  const bool is_capturing = (cudaStreamIsCapturing(stream, &cap) == cudaSuccess && cap != cudaStreamCaptureStatusNone);
++  auto& st = lt_i8_state();
++  std::lock_guard<std::mutex> lock(st.mu);
++  if (!st.ensure_ready(is_capturing)) return false;
++  const int max_rows = std::max(4, int((k_lt_i32_elems / std::size_t(n)) & ~std::size_t(255)));
++  const int32_t alpha = 1, beta = 0;
++  for (int r0 = 0; r0 < m; r0 += max_rows) {
++    const int len = std::min(max_rows, m - r0);
++    const LtInt8Plan* p = st.get_plan(len, n, k, is_capturing);
++    if (!p) return false;
++    const std::int8_t* x_ptr = static_cast<const std::int8_t*>(x.codes) + std::size_t(r0) * k;
++    if (cublasLtMatmul(st.lt, p->op, &alpha, w.codes, p->la, x_ptr, p->lb, &beta, st.scratch, p->lc, st.scratch, p->lc,
++                       &p->algo, nullptr, 0, stream) != CUBLAS_STATUS_SUCCESS)
++      return false;
++    run_epi(st.scratch, r0, len);
++  }
++  return true;
++}
++
+ }
+ 
+ namespace int8 {
+@@ -1136,6 +1408,13 @@
+ void multiply(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t stream) {
+   if (x.cols != w.cols) throw std::runtime_error("int8 multiply: activations have " + std::to_string(x.cols) + " columns, the weight " + std::to_string(w.cols));
+   if (x.rows == 0) return;
++  if (try_lt_int8_chunked(x, w, stream, [&](const std::int32_t* acc, int r0, int len) {
++        const std::size_t n4 = (std::size_t(len) * w.rows) / 4;
++        epi_bf16_kernel<<<unsigned((n4 + 255) / 256), 256, 0, stream>>>(
++            acc, x.scale + r0, w.scale, w.bias, y + std::size_t(r0) * w.rows, len, w.rows);
++        CUDA_CHECK(cudaGetLastError());
++      }))
++    return;
+   // GPUs with < 32 MiB L2 use Swizzle<4> for tall M >= 8192 to avoid L2 thrash; bit-identical to Swizzle<8>.
+   if (device_l2_bytes() < (32ull << 20) && x.rows >= 8192) launch_multiply<4>(x, w, y, stream);
+   else launch_multiply<8>(x, w, y, stream);
+@@ -1147,6 +1426,14 @@
+   for (const void* p : {static_cast<const void*>(gate.h), static_cast<const void*>(gate.table)})
+     if (reinterpret_cast<std::uintptr_t>(p) % 16 != 0) throw std::invalid_argument("int8 multiply_gate: h and table must be 16-byte aligned");
+   if (x.rows == 0) return;
++  if (try_lt_int8_chunked(x, w, stream, [&](const std::int32_t* acc, int r0, int len) {
++        const std::size_t n4 = (std::size_t(len) * w.rows) / 4;
++        epi_gate_kernel<<<unsigned((n4 + 255) / 256), 256, 0, stream>>>(
++            acc, x.scale + r0, w.scale, w.bias, gate.table, gate.stride, gate.ranges, gate.count, gate.row_mod,
++            gate.begin + r0, gate.h + std::size_t(gate.begin + r0) * w.rows, len, w.rows);
++        CUDA_CHECK(cudaGetLastError());
++      }))
++    return;
+   using Epilogue = GemmGate::Epilogue;
+   const int m = x.rows, n = w.rows, k = w.cols;
+   auto* h_at = reinterpret_cast<GemmGate::Output*>(gate.h + std::size_t(gate.begin) * n);
+@@ -1171,6 +1458,13 @@
+   if (reinterpret_cast<std::uintptr_t>(y) % 16 != 0) throw std::invalid_argument("int8 multiply_swiglu: output must be 16-byte aligned");
+   if (x.rows == 0) return;
+   const int m = x.rows, h = w.rows / 2, k = w.cols;
++  if (try_lt_int8_chunked(x, w, stream, [&](const std::int32_t* acc, int r0, int len) {
++        const std::size_t n4 = (std::size_t(len) * h) / 4;
++        epi_swiglu_kernel<<<unsigned((n4 + 255) / 256), 256, 0, stream>>>(
++            acc, x.scale + r0, w.scale, w.bias, y + std::size_t(r0) * h, len, h);
++        CUDA_CHECK(cudaGetLastError());
++      }))
++    return;
+   constexpr std::size_t smem_bytes = sizeof(DualSwiGLU::SharedStorage);
+   kernels::configure_smem<dual_swiglu_kernel>(int(smem_bytes));
+   DualSwiGLU::Swizzle swizzle;
+@@ -1182,6 +1476,22 @@
+   CUDA_CHECK(cudaGetLastError());
+ }
+ 
++bool try_multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_ws_mem, Coded& out, cudaStream_t stream) {
++  if (x.cols != w.cols || x.rows == 0 || (w.rows % 512) != 0 || (w.cols % 16) != 0) return false;
++  const int h = w.rows / 2;
++  const int n_groups = h / group;
++  const int passes = (n_groups + half_warps - 1) / half_warps;
++  if (passes < 1 || passes > max_passes) return false;
++  const CodedBuf buf = coded_at(fc2_ws_mem, x.rows, h);
++  if (!try_lt_int8_chunked(x, w, stream, [&](const std::int32_t* acc, int r0, int len) {
++        launch_epi_swiglu_quant(passes, acc, x.scale + r0, w.scale, w.bias, buf.codes + std::size_t(r0) * h,
++                                buf.scale + r0, len, h, stream);
++      }))
++    return false;
++  out = buf.view();
++  return true;
++}
++
+ void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream) {
+   quantize_to(Weights{w}, static_cast<std::int8_t*>(out.codes), out.scale, out.rows, out.cols, seed.has_value(), seed.value_or(0), stream);
+ }
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/linear/linear.h <build-host>/tela-thor-u-20261207/src/native/src/kernels/linear/linear.h
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/kernels/linear/linear.h	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/kernels/linear/linear.h	2026-12-07 23:56:23.995000834 +0800
+@@ -128,6 +128,7 @@
+ void multiply(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t stream);
+ void multiply_gate(const Coded& x, const Weight& w, const Gate& gate, cudaStream_t stream);
+ void multiply_swiglu(const Coded& x, const Weight& w, __nv_bfloat16* y, cudaStream_t stream);
++bool try_multiply_swiglu_quantize(const Coded& x, const Weight& w, void* fc2_ws_mem, Coded& out, cudaStream_t stream);
+ void quantize_weight(const float* w, std::optional<std::uint64_t> seed, const Weight& out, cudaStream_t stream);
+ void dequantize_weight(const Weight& w, float* out, cudaStream_t stream);
+ }
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/h3/codecs.cpp <build-host>/tela-thor-u-20261207/src/native/src/models/h3/codecs.cpp
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/h3/codecs.cpp	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/models/h3/codecs.cpp	2026-12-07 23:56:23.995000834 +0800
+@@ -188,7 +188,7 @@
+       } catch (const std::exception&) {
+       }
+     }
+-    if (can_keep_resident()) preload_all();
++    if (is_preload_codecs && can_keep_resident()) preload_all();
+   }
+ 
+   ~Impl() {
+@@ -273,7 +273,7 @@
+                             text_encoder::is_nvfp4_precision(paths.text_precision);
+     const std::size_t min_total = text_is_w4 ? (std::size_t(40) << 30) : (std::size_t(36) << 30);
+     const std::size_t min_avail =
+-        !any_resident ? (text_is_w4 ? (std::size_t(24) << 30) : (std::size_t(12) << 30))
++        !any_resident ? (std::size_t(28) << 30)
+                       : ResidencyPolicy::k_resident_floor;
+     return total > min_total && avail >= min_avail;
+   }
+@@ -947,7 +947,7 @@
+     else if (st == Stage::image_dec) total_bytes += vae::ImageDecoder::host_bytes(impl_->paths.image_vae);
+     else if (st == Stage::audio_dec) total_bytes += audio_vae::decode_weight_bytes();
+   }
+-  constexpr std::size_t k_prefetch_headroom_bytes = std::size_t(4) << 30;
++  constexpr std::size_t k_prefetch_headroom_bytes = std::size_t(1) << 30;
+   const os::HostMemInfo mem = os::host_mem_info();
+   const std::size_t avail_bytes = mem.effective_available_bytes();
+   if (mem.total_bytes > 0 && avail_bytes < total_bytes + k_prefetch_headroom_bytes) return {};
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/h3/pipeline.cpp <build-host>/tela-thor-u-20261207/src/native/src/models/h3/pipeline.cpp
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/h3/pipeline.cpp	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/models/h3/pipeline.cpp	2026-12-07 23:56:23.995180750 +0800
+@@ -788,6 +788,15 @@
+ 
+   void ensure_vram(cudaStream_t stream, std::size_t need_bytes, std::size_t headroom_bytes,
+                    const char* reason = "ensure_vram") {
++    {
++      std::size_t free_b = 0, total_b = 0;
++      if (cudaMemGetInfo(&free_b, &total_b) == cudaSuccess) {
++        const std::size_t avail = free_b + model_.arena.capacity();
++        if (avail < need_bytes + headroom_bytes) {
++          text_encoder::evict_gpu_cache_to_free((need_bytes + headroom_bytes) - avail);
++        }
++      }
++    }
+     const std::size_t budget = effective_budget_bytes();
+     const std::size_t mapped = model_.heap.mapped() + model_.branch_heap.mapped();
+     if (mapped + need_bytes + headroom_bytes <= budget) {
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/qwen3vl/qwen3vl.cpp <build-host>/tela-thor-u-20261207/src/native/src/models/qwen3vl/qwen3vl.cpp
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/qwen3vl/qwen3vl.cpp	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/models/qwen3vl/qwen3vl.cpp	2026-12-07 23:56:23.995180750 +0800
+@@ -861,6 +861,60 @@
+   std::vector<float> attn_l24, attn_l40;
+ };
+ 
++struct GpuLayerCache {
++  std::mutex mu;
++  std::string key;
++  std::size_t slot_bytes = 0;
++  std::vector<std::byte*> slots;
++
++  void reset_unlocked() noexcept {
++    for (std::byte* p : slots) {
++      if (p) (void)cudaFree(p);
++    }
++    slots.clear();
++    key.clear();
++    slot_bytes = 0;
++  }
++
++  std::vector<std::byte*> snapshot(const std::string& want_key, int num_layers, std::size_t want_slot_bytes) {
++    std::lock_guard<std::mutex> lk(mu);
++    if (key != want_key || slot_bytes != want_slot_bytes || int(slots.size()) != num_layers) {
++      reset_unlocked();
++      key = want_key;
++      slot_bytes = want_slot_bytes;
++      slots.assign(static_cast<std::size_t>(num_layers), nullptr);
++    }
++    return slots;
++  }
++
++  void store(const std::string& want_key, int layer, std::byte* ptr) {
++    std::lock_guard<std::mutex> lk(mu);
++    if (key == want_key && layer >= 0 && layer < int(slots.size()) && slots[layer] == nullptr) {
++      slots[layer] = ptr;
++    } else if (ptr) {
++      (void)cudaFree(ptr);
++    }
++  }
++
++  std::size_t evict(std::size_t target_bytes) noexcept {
++    std::lock_guard<std::mutex> lk(mu);
++    std::size_t freed = 0;
++    for (int i = int(slots.size()) - 1; i >= 0 && freed < target_bytes; --i) {
++      if (slots[i]) {
++        (void)cudaFree(slots[i]);
++        slots[i] = nullptr;
++        freed += slot_bytes;
++      }
++    }
++    return freed;
++  }
++};
++
++GpuLayerCache& gpu_layer_cache() {
++  static GpuLayerCache c;
++  return c;
++}
++
+ template <class RunLayerFn>
+ void stream_layers_pageable(const Encoder& e, std::byte* ring_device, cudaStream_t compute, RunLayerFn&& run_layer_fn) {
+   const std::size_t slot_bytes = e.host.pieces.slot_bytes;
+@@ -876,6 +930,13 @@
+   start.record(compute);
+   start.wait_on(copy);
+ 
++  const std::string cache_key =
++      e.embed.shard_path.string() + "|" + std::to_string(int(e.host.precision)) + "|" + std::to_string(slot_bytes);
++  std::vector<std::byte*> layer_dst = gpu_layer_cache().snapshot(cache_key, e.cfg.layers, slot_bytes);
++  std::vector<bool> was_hit(static_cast<std::size_t>(e.cfg.layers), false);
++  for (int i = 0; i < e.cfg.layers; ++i) was_hit[i] = (layer_dst[i] != nullptr);
++  constexpr std::size_t k_te_gpu_reserve = std::size_t(5632) << 20;  // keep 5.5 GiB free for DiT Arena/VAE
++
+   std::mutex mu;
+   std::condition_variable cv;
+   int enqueued = 0, released = 0;
+@@ -895,7 +956,16 @@
+       const bool from_mmap = !e.host.region;
+       bool used_mmap = false;
+       std::vector<DevCopy> batch;
++      int cached_now = 0;
+       for (int layer = 0; layer < e.cfg.layers; ++layer) {
++        if (was_hit[layer]) {
++          {
++            std::lock_guard<std::mutex> lk(mu);
++            enqueued = layer + 1;
++          }
++          cv.notify_all();
++          continue;
++        }
+         const int s = layer & 1;
+         if (layer >= 2) {
+           std::unique_lock<std::mutex> lk(mu);
+@@ -904,6 +974,20 @@
+           lk.unlock();
+           freed[s].wait_on(copy);
+         }
++        std::byte* dst = nullptr;
++        bool alloc_cached = false;
++        std::size_t free_b = 0, total_b = 0;
++        if (cudaMemGetInfo(&free_b, &total_b) == cudaSuccess && free_b > slot_bytes + k_te_gpu_reserve) {
++          void* p = nullptr;
++          if (cudaMalloc(&p, slot_bytes) == cudaSuccess) {
++            dst = static_cast<std::byte*>(p);
++            alloc_cached = true;
++            ++cached_now;
++          } else {
++            (void)cudaGetLastError();
++          }
++        }
++        if (!alloc_cached) dst = dev[s];
+         const auto& layer_copies = e.host.pieces.copies[static_cast<std::size_t>(e.host.vision_piece_count + layer)];
+         batch.clear();
+         batch.reserve(layer_copies.size());
+@@ -911,20 +995,26 @@
+           if (from_mmap) {
+             const ByteSource src = e.file->slice(c.host, c.bytes);
+             if (!used_mmap && detail::source_uses_mmap(src)) used_mmap = true;
+-            batch.push_back({dev[s] + c.offset, src});
++            batch.push_back({dst + c.offset, src});
+           } else {
+-            batch.push_back({dev[s] + c.offset, {c.host, c.bytes, nullptr, 0}});
++            batch.push_back({dst + c.offset, {c.host, c.bytes, nullptr, 0}});
+           }
+         }
+         e.uploader->upload_batch(batch, copy);
+         copied[s].record(copy);
++        if (alloc_cached) gpu_layer_cache().store(cache_key, layer, dst);
+         {
+           std::lock_guard<std::mutex> lk(mu);
++          layer_dst[layer] = dst;
+           enqueued = layer + 1;
+         }
+         cv.notify_all();
+       }
+       if (used_mmap && e.file) detail::release_checkpoint_pages(*e.file);
++      if (cached_now > 0) {
++        log("text_encoder", std::format("gpu_cache populated={} total_layers={} slot_mb={:.1f}",
++                                        cached_now, e.cfg.layers, double(slot_bytes) / (1024.0 * 1024.0)));
++      }
+     } catch (...) {
+       {
+         std::lock_guard<std::mutex> lk(mu);
+@@ -952,14 +1042,16 @@
+     gpu::PaceWindow pace_window;
+     for (int layer = 0; layer < e.cfg.layers; ++layer) {
+       const int s = layer & 1;
++      std::byte* slot_ptr = nullptr;
+       {
+         std::unique_lock<std::mutex> lk(mu);
+         cv.wait(lk, [&] { return enqueued > layer || err != nullptr; });
+         if (err) std::rethrow_exception(err);
++        slot_ptr = layer_dst[layer];
+       }
+-      copied[s].wait_on(compute);
+-      run_layer_fn(layer, dev[s]);
+-      freed[s].record(compute);
++      if (!was_hit[layer]) copied[s].wait_on(compute);
++      run_layer_fn(layer, slot_ptr);
++      if (!was_hit[layer]) freed[s].record(compute);
+       {
+         std::lock_guard<std::mutex> lk(mu);
+         released = layer + 1;
+@@ -1483,6 +1575,10 @@
+   encoder.d2h_stage.reset();
+ }
+ 
++std::size_t evict_gpu_cache_to_free(std::size_t target_free_bytes) noexcept {
++  return gpu_layer_cache().evict(target_free_bytes);
++}
++
+ std::size_t estimate_vram_bytes(WeightPrecision precision, int rows, int vision_rows, int cached_rows,
+                                 std::size_t vram_budget, bool save_prefix, const Config& cfg) {
+   std::size_t free_vram = 0, total_vram = 0;
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/qwen3vl/qwen3vl.h <build-host>/tela-thor-u-20261207/src/native/src/models/qwen3vl/qwen3vl.h
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/models/qwen3vl/qwen3vl.h	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/models/qwen3vl/qwen3vl.h	2026-12-07 23:56:23.995433164 +0800
+@@ -303,6 +303,7 @@
+ 
+ void set_vram_budget(Encoder& encoder, std::size_t bytes);
+ void release_scratch(Encoder& encoder);
++std::size_t evict_gpu_cache_to_free(std::size_t target_free_bytes) noexcept;
+ 
+ std::size_t estimate_vram_bytes(WeightPrecision precision, int rows, int vision_rows, int cached_rows,
+                                 std::size_t vram_budget = 0, bool save_prefix = true,
+diff -ru /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/nn/mlp.cpp <build-host>/tela-thor-u-20261207/src/native/src/nn/mlp.cpp
+--- /home/<owner>/.hermes/cache/scratch/pristine-check/tela-0.5.1/native/src/nn/mlp.cpp	2026-12-07 08:56:24.000000000 +0800
++++ <build-host>/tela-thor-u-20261207/src/native/src/nn/mlp.cpp	2026-12-07 23:56:23.995433164 +0800
+@@ -169,27 +169,36 @@
+                                                             c.stream, sq_branches, n_br, sq_act_out);
+       if (sq_emit_act) fc2_plain = act_buf;
+     } else if (use_fused_swiglu) {
+-      if (c.record_perf) {
+-        const char* sq_reason = c.tap.active()                         ? "hessian_capture"
+-                                : fc2.has_branch()                     ? "branch_lora"
+-                                : chunk_post_fc2                       ? "ref_lora"
+-                                : (fc1.format != linear::Format::int4) ? "mode"
+-                                                                       : "group_rank";
+-        perf::state().swiglu_quant.hit(
+-            false, sq_reason, fc1.format == linear::Format::int4 && !c.tap.active() && (sq_256 || !fc2.has_branch()) && !chunk_post_fc2);
++      bool did_int8_sq = false;
++      if (fc1.format == linear::Format::int8 && fc2.format == linear::Format::int8 && !fc1.has_branch() &&
++          !fc2.has_branch() && !c.tap.active() && !chunk_post_fc2) {
++        did_int8_sq = linear::int8::try_multiply_swiglu_quantize(fc1_in.coded, fc1.w, fc2_ws.data, fc2_in, c.stream);
+       }
+-      if (fc1.format == linear::Format::nvfp4 && fc1.has_branch()) {
+-        linear::SwiGLUBranch br[k_max_fused_branches]{};
+-        const int n_br = lora::branch_down(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_br_ws.data, br,
+-                                           k_max_fused_branches, c.stream);
+-        linear::nvfp4::multiply_swiglu(fc1_in.coded, fc1.w, act_buf.data, c.stream, fc1.path, br, n_br);
++      if (did_int8_sq) {
++        if (c.record_perf) perf::state().swiglu_quant.hit(true);
+       } else {
+-        linear::multiply_swiglu(fc1.format, fc1.path, fc1_in.coded, fc1.w, act_buf.data, c.stream);
++        if (c.record_perf) {
++          const char* sq_reason = c.tap.active()                         ? "hessian_capture"
++                                  : fc2.has_branch()                     ? "branch_lora"
++                                  : chunk_post_fc2                       ? "ref_lora"
++                                  : (fc1.format != linear::Format::int4) ? "mode"
++                                                                         : "group_rank";
++          perf::state().swiglu_quant.hit(
++              false, sq_reason, fc1.format == linear::Format::int4 && !c.tap.active() && (sq_256 || !fc2.has_branch()) && !chunk_post_fc2);
++        }
++        if (fc1.format == linear::Format::nvfp4 && fc1.has_branch()) {
++          linear::SwiGLUBranch br[k_max_fused_branches]{};
++          const int n_br = lora::branch_down(fc1.branch, fc1_in.plain.data, n, in_cols, fc1_br_ws.data, br,
++                                             k_max_fused_branches, c.stream);
++          linear::nvfp4::multiply_swiglu(fc1_in.coded, fc1.w, act_buf.data, c.stream, fc1.path, br, n_br);
++        } else {
++          linear::multiply_swiglu(fc1.format, fc1.path, fc1_in.coded, fc1.w, act_buf.data, c.stream);
++        }
++        if (c.tap.active()) c.tap.emit(hooks.tap_fc1_slot + 1, act_buf, chunk_r0, c.stream);
++        fc2_in = linear::quantize(fc2.format, fc2.path, linear::Input::plain, act_buf.data, n,
++                                  fc2.in_features(), fc2_ws.data, c.stream, &fc2.w);
++        fc2_plain = act_buf;
+       }
+-      if (c.tap.active()) c.tap.emit(hooks.tap_fc1_slot + 1, act_buf, chunk_r0, c.stream);
+-      fc2_in = linear::quantize(fc2.format, fc2.path, linear::Input::plain, act_buf.data, n,
+-                                fc2.in_features(), fc2_ws.data, c.stream, &fc2.w);
+-      fc2_plain = act_buf;
+     } else {
+       if (mlp.act == Activation::swiglu && c.record_perf) {
+         const char* sq_reason = !linear::is_quantized(fc1.format) ? "bf16"

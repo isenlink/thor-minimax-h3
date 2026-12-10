@@ -1,0 +1,17 @@
+[Unit]
+Description=Thor self-heal on boot (network cleanup + tela 8765 autostart)
+# 开机跑一次 <board-data>/restore_overlay.sh (v2.0):
+#   ⓪ 自举: 把本 unit 重装回 /etc + enable (持久层母本 <board-data>/restore_overlay_selfheal.service)
+#   ① tela 收编: 装 unit thor-tela-h3.service + enable + start (8765)
+#   ②-c 网络清理 (删车端死路由 198.18.43.x / 死IP 10.0.0.2 / 车端DNS)
+# 幂等 fail-open; 母本在持久层, /etc 被吞后由复机流程跑 restore 自举装回。
+Wants=network-online.target
+After=network-online.target multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash <board-data>/restore_overlay.sh
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

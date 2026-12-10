@@ -1,0 +1,192 @@
+ninja: Entering directory `build-aarch64-cu135'
+[0/2] Re-checking globbed directories...
+[1/190] Linking CUDA executable vram_balloon
+[2/190] Linking CXX shared library libtela_w4a4.so
+[3/190] Linking CXX static library libh3_kernels.a
+[4/190] Linking CXX static library libh3_gpu.a
+[5/190] Linking CXX static library libh3_plan.a
+[6/190] Linking CXX static library libh3_lora.a
+[7/190] Linking CXX static library libh3_nn.a
+[8/190] Linking CXX static library libh3_common.a
+[9/190] Linking CXX static library libh3_engine_util.a
+[10/190] Linking CXX static library libh3_dit.a
+[11/190] Linking CXX static library libh3_video_vae.a
+[12/190] Linking CXX static library libh3_audio_vae.a
+[13/190] Linking CXX static library libh3_qwen3vl.a
+[14/190] Linking CXX static library libh3_h3_pipeline.a
+[15/190] Linking CXX static library libh3_engine_core.a
+[16/190] Linking CXX static library libh3_engine.a
+[17/190] Linking CXX shared library libh3.so
+[18/190] Linking CXX executable tela
+[19/190] Building CXX object CMakeFiles/test_vae_seam.dir/tests/cpu/vae_seam.cpp.o
+[20/190] Linking CXX executable test_audio_vae_resample
+[21/190] Linking CXX executable h3-validate
+[22/190] Linking CXX executable test_bench_samples
+[23/190] Linking CXX executable test_core_arena
+[24/190] Linking CXX executable test_core_duty
+[25/190] Building CXX object CMakeFiles/test_vae_fit.dir/tests/cpu/vae_fit.cpp.o
+[26/190] Linking CXX executable test_core_oom_report
+[27/190] Linking CXX executable test_core_os
+[28/190] Linking CXX executable test_core_safetensors
+[29/190] Linking CXX executable test_core_safetensors_sharded
+[30/190] Linking CXX executable test_engine_banner
+[31/190] Linking CXX executable test_engine_cache
+[32/190] Linking CXX executable test_engine_capabilities
+[33/190] Linking CXX executable test_engine_codecopsd
+[34/190] Linking CXX executable test_engine_media
+[35/190] Linking CXX executable test_engine_geometry
+[36/190] Building CXX object CMakeFiles/test_text_encoder_w4a8.dir/tests/cpu/text_encoder_w4a8.cpp.o
+[37/190] Linking CXX executable test_engine_inpaint
+[38/190] Linking CXX executable test_engine_output_name
+[39/190] Linking CXX executable test_engine_preview
+[40/190] Linking CXX executable test_engine_modalities_samplers
+[41/190] Linking CXX executable test_engine_preview_hud
+[42/190] Linking CXX executable test_engine_pack
+[43/190] Linking CXX executable test_engine_request
+[44/190] Linking CXX executable test_engine_registry
+[45/190] Linking CXX executable test_gpu_dram_peak
+[46/190] Linking CXX executable test_engine_switch_cpu
+[47/190] Linking CXX executable test_engine_serve
+[48/190] Linking CXX executable test_kernels_linear_int4_hsvd
+[49/190] Building CXX object CMakeFiles/test_text_encoder_nvfp4.dir/tests/cpu/text_encoder_nvfp4.cpp.o
+[50/190] Linking CXX executable test_kernels_w4a4_c
+[51/190] Linking CXX executable test_layout_regroup
+[52/190] Linking CXX executable test_gpu_pick
+[53/190] Linking CXX executable test_kernels_nvfp4_format
+[54/190] Linking CXX executable test_lora_kohya
+[55/190] Linking CXX executable test_model_linears
+[56/190] Linking CXX executable test_model_modulation
+[57/190] Linking CXX executable test_model_nvfp4_cache
+[58/190] Linking CXX executable test_model_pdd
+[59/190] Linking CXX executable test_model_refmod
+[60/190] Linking CXX executable test_model_pih3_adapter
+[61/190] Linking CXX executable test_model_sampler_names
+[62/190] Linking CXX executable test_plan_ratios
+[63/190] Linking CXX executable test_model_w4a4_checkpoint
+[64/190] Linking CXX executable test_plan_make
+[65/190] Linking CXX executable test_vae_fit
+[66/190] Linking CXX executable test_text_encoder_nvfp4
+[67/190] Linking CXX executable test_vae_seam
+[68/190] Linking CXX executable test_text_encoder_w4a8
+[69/190] Building CXX object CMakeFiles/test_text_encoder_tokenizer.dir/tests/cpu/text_encoder_tokenizer.cpp.o
+[70/190] Linking CXX executable test_text_encoder_tokenizer
+[71/190] Building CXX object CMakeFiles/test_core_heap_alloc.dir/tests/l0/core_heap_alloc.cpp.o
+[72/190] Linking CXX executable test_core_heap_alloc
+[73/190] Building CXX object CMakeFiles/test_gpu_read.dir/tests/l0/gpu_read.cpp.o
+[74/190] Building CXX object CMakeFiles/test_text_encoder_tokens.dir/tests/cpu/text_encoder_tokens.cpp.o
+[75/190] Linking CXX executable test_gpu_read
+[76/190] Linking CXX executable test_text_encoder_tokens
+[77/190] Building CXX object CMakeFiles/test_vae_image.dir/tests/cpu/vae_image.cpp.o
+[78/190] Linking CXX executable test_vae_image
+[79/190] Building CXX object CMakeFiles/test_engine_switch_lifecycle.dir/tests/l0/engine_switch_lifecycle.cpp.o
+[80/190] Building CXX object CMakeFiles/test_core_heap_lifecycle.dir/tests/l0/core_heap_lifecycle.cpp.o
+[81/190] Linking CXX executable test_engine_switch_lifecycle
+[82/190] Linking CXX executable test_core_heap_lifecycle
+[83/190] Building CXX object CMakeFiles/test_kernels_attn_fp4.dir/tests/l0/kernels_attn_fp4.cpp.o
+[84/190] Linking CXX executable test_kernels_attn_fp4
+[85/190] Building CXX object CMakeFiles/test_kernels_attn_dense.dir/tests/l0/kernels_attn_dense.cpp.o
+[86/190] Building CXX object CMakeFiles/test_kernels_attn_oracle.dir/tests/l0/kernels_attn_oracle.cpp.o
+[87/190] Linking CXX executable test_kernels_attn_dense
+[88/190] Building CUDA object CMakeFiles/test_core_io.dir/tests/l0/core_io.cu.o
+[89/190] Linking CXX executable test_kernels_attn_oracle
+[90/190] Linking CXX executable test_core_io
+[91/190] Building CXX object CMakeFiles/test_kernels_attn_spark.dir/tests/l0/kernels_attn_spark.cpp.o
+[92/190] Linking CXX executable test_kernels_attn_spark
+[93/190] Building CUDA object CMakeFiles/test_core_heap.dir/tests/l0/core_heap.cu.o
+[94/190] Linking CXX executable test_core_heap
+[95/190] Building CXX object CMakeFiles/test_kernels_embed.dir/tests/l0/kernels_embed.cpp.o
+[96/190] Linking CXX executable test_kernels_embed
+[97/190] Building CXX object CMakeFiles/test_kernels_linear_calibrate_int4.dir/tests/l0/kernels_linear_calibrate_int4.cpp.o
+[98/190] Linking CXX executable test_kernels_linear_calibrate_int4
+[99/190] Building CXX object CMakeFiles/test_kernels_conv_prepare.dir/tests/l0/kernels_conv_prepare.cpp.o
+[100/190] Linking CXX executable test_kernels_conv_prepare
+[101/190] Building CXX object CMakeFiles/test_kernels_flash.dir/tests/l0/kernels_flash.cpp.o
+[102/190] Linking CXX executable test_kernels_flash
+[103/190] Building CXX object CMakeFiles/test_kernels_linear_int4.dir/tests/l0/kernels_linear_int4.cpp.o
+[104/190] Linking CXX executable test_kernels_linear_int4
+[105/190] Building CUDA object CMakeFiles/test_kernels_linear_bf16.dir/tests/l0/kernels_linear_bf16.cu.o
+[106/190] Linking CXX executable test_kernels_linear_bf16
+[107/190] Building CXX object CMakeFiles/test_kernels_conv_convolve.dir/tests/l0/kernels_conv_convolve.cpp.o
+[108/190] Linking CXX executable test_kernels_conv_convolve
+[109/190] Building CXX object CMakeFiles/test_kernels_linear_int8.dir/tests/l0/kernels_linear_int8.cpp.o
+[110/190] Building CXX object CMakeFiles/test_kernels_hessian_gptq.dir/tests/l0/kernels_hessian_gptq.cpp.o
+[111/190] Linking CXX executable test_kernels_linear_int8
+[112/190] Linking CXX executable test_kernels_hessian_gptq
+[113/190] Building CXX object CMakeFiles/test_kernels_linear_norm.dir/tests/l0/kernels_linear_norm.cpp.o
+[114/190] Linking CXX executable test_kernels_linear_norm
+[115/190] Building CXX object CMakeFiles/test_kernels_norm.dir/tests/l0/kernels_norm.cpp.o
+[116/190] Linking CXX executable test_kernels_norm
+[117/190] Building CXX object CMakeFiles/test_kernels_linear_nvfp4.dir/tests/l0/kernels_linear_nvfp4.cpp.o
+[118/190] Building CXX object CMakeFiles/test_model_weight_backing.dir/tests/l0/model_weight_backing.cpp.o
+[119/190] Linking CXX executable test_kernels_linear_nvfp4
+[120/190] Linking CXX executable test_model_weight_backing
+[121/190] Building CXX object CMakeFiles/test_engine_options.dir/tests/cpu/engine_options.cpp.o
+[122/190] Building CXX object CMakeFiles/test_model_cuda_graph.dir/tests/l0/model_cuda_graph.cpp.o
+[123/190] Linking CXX executable test_engine_options
+[124/190] Linking CXX executable test_model_cuda_graph
+[125/190] Building CUDA object CMakeFiles/test_kernels_linear_w4a8.dir/tests/l0/kernels_linear_w4a8.cu.o
+[126/190] Linking CXX executable test_kernels_linear_w4a8
+[127/190] Building CUDA object CMakeFiles/test_lora_ref_branch.dir/tests/l0/lora_ref_branch.cu.o
+[128/190] Linking CXX executable test_lora_ref_branch
+[129/190] Building CUDA object CMakeFiles/test_lora_row_offset.dir/tests/l0/lora_row_offset.cu.o
+[130/190] Linking CXX executable test_lora_row_offset
+[131/190] Building CXX object CMakeFiles/test_vae_dec_attn.dir/tests/l0/vae_dec_attn.cpp.o
+[132/190] Linking CXX executable test_vae_dec_attn
+[133/190] Building CUDA object CMakeFiles/test_kernels_roofline.dir/tests/l0/kernels_roofline.cu.o
+[134/190] Building CXX object CMakeFiles/test_nn_primitives.dir/tests/l0/nn_primitives.cpp.o
+[135/190] Building CXX object CMakeFiles/test_text_encoder_kernels.dir/tests/l0/text_encoder_kernels.cpp.o
+[136/190] Linking CXX executable test_kernels_roofline
+[137/190] Linking CXX executable test_nn_primitives
+[138/190] Linking CXX executable test_text_encoder_kernels
+[139/190] Building CXX object CMakeFiles/test_nvfp4_parity.dir/tests/l0/nvfp4_parity.cpp.o
+[140/190] Linking CXX executable test_nvfp4_parity
+[141/190] Building CXX object CMakeFiles/test_audio_vae_decode.dir/tests/l1/audio_vae_decode.cpp.o
+[142/190] Linking CXX executable test_audio_vae_decode
+[143/190] Building CXX object CMakeFiles/test_audio_vae_encode.dir/tests/l1/audio_vae_encode.cpp.o
+[144/190] Linking CXX executable test_audio_vae_encode
+[145/190] Building CXX object CMakeFiles/test_engine_render.dir/tests/l1/engine_render.cpp.o
+[146/190] Building CXX object CMakeFiles/test_kernels_attn_reblock.dir/tests/l1/kernels_attn_reblock.cpp.o
+[147/190] Linking CXX executable test_kernels_attn_reblock
+[148/190] Linking CXX executable test_engine_render
+[149/190] Building CUDA object CMakeFiles/test_core_ring.dir/tests/l1/core_ring.cu.o
+[150/190] Linking CXX executable test_core_ring
+[151/190] Building CXX object CMakeFiles/test_model_block.dir/tests/l1/model_block.cpp.o
+[152/190] Building CXX object CMakeFiles/test_kernels_embed_golden.dir/tests/l1/kernels_embed_golden.cpp.o
+[153/190] Linking CXX executable test_kernels_embed_golden
+[154/190] Linking CXX executable test_model_block
+[155/190] Building CXX object CMakeFiles/test_kernels_linear_int8_golden.dir/tests/l1/kernels_linear_int8_golden.cpp.o
+[156/190] Linking CXX executable test_kernels_linear_int8_golden
+[157/190] Building CXX object CMakeFiles/test_kernels_norm_golden.dir/tests/l1/kernels_norm_golden.cpp.o
+[158/190] Linking CXX executable test_kernels_norm_golden
+[159/190] Building CXX object CMakeFiles/test_model_load.dir/tests/l1/model_load.cpp.o
+[160/190] Linking CXX executable test_model_load
+[161/190] Building CXX object CMakeFiles/test_model_reuse.dir/tests/l1/model_reuse.cpp.o
+[162/190] Building CXX object CMakeFiles/test_model_sampler.dir/tests/l1/model_sampler.cpp.o
+[163/190] Linking CXX executable test_model_reuse
+[164/190] Linking CXX executable test_model_sampler
+[165/190] Building CXX object CMakeFiles/test_text_encoder_bf16_parity.dir/tests/l1/text_encoder_bf16_parity.cpp.o
+[166/190] Linking CXX executable test_text_encoder_bf16_parity
+[167/190] Building CUDA object CMakeFiles/test_kernels_linear_bf16_golden.dir/tests/l1/kernels_linear_bf16_golden.cu.o
+[168/190] Linking CXX executable test_kernels_linear_bf16_golden
+[169/190] Building CUDA object CMakeFiles/test_plan_cache.dir/tests/l1/plan_cache.cu.o
+[170/190] Linking CXX executable test_plan_cache
+[171/190] Building CXX object CMakeFiles/test_text_encoder_nvfp4_parity.dir/tests/l1/text_encoder_nvfp4_parity.cpp.o
+[172/190] Linking CXX executable test_text_encoder_nvfp4_parity
+[173/190] Building CUDA object CMakeFiles/test_model_lora_fold.dir/tests/l1/model_lora_fold.cu.o
+[174/190] Linking CXX executable test_model_lora_fold
+[175/190] Building CXX object CMakeFiles/test_text_encoder_layer.dir/tests/l1/text_encoder_layer.cpp.o
+[176/190] Linking CXX executable test_text_encoder_layer
+[177/190] Building CXX object CMakeFiles/test_text_encoder_encode.dir/tests/l1/text_encoder_encode.cpp.o
+[178/190] Linking CXX executable test_text_encoder_encode
+[179/190] Building CXX object CMakeFiles/test_text_encoder_weights.dir/tests/l1/text_encoder_weights.cpp.o
+[180/190] Linking CXX executable test_text_encoder_weights
+[181/190] Building CXX object CMakeFiles/test_text_encoder_vision.dir/tests/l1/text_encoder_vision.cpp.o
+[182/190] Building CXX object CMakeFiles/test_text_encoder_w4a8_parity.dir/tests/l1/text_encoder_w4a8_parity.cpp.o
+[183/190] Linking CXX executable test_text_encoder_vision
+[184/190] Linking CXX executable test_text_encoder_w4a8_parity
+[185/190] Building CXX object CMakeFiles/test_vae_image_decode.dir/tests/l1/vae_image_decode.cpp.o
+[186/190] Linking CXX executable test_vae_image_decode
+[187/190] Building CXX object CMakeFiles/test_vae_encode.dir/tests/l1/vae_encode.cpp.o
+[188/190] Linking CXX executable test_vae_encode
+[189/190] Building CXX object CMakeFiles/test_vae_decode.dir/tests/l1/vae_decode.cpp.o
+[190/190] Linking CXX executable test_vae_decode

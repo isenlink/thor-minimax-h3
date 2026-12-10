@@ -1,0 +1,12 @@
+[Unit]
+Description=Reserve 51.0 GiB HugePages (26112 x 2MiB) for Automotive Thor-U GPU VRAM Pool
+After=local-fs.target
+Before=tela-h3-int8.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo 26112 > /sys/devices/system/node/node0/hugepages/hugepages-2048kB/nr_hugepages"
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

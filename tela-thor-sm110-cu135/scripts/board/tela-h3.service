@@ -1,0 +1,22 @@
+[Unit]
+Description=Thor tela v0.5.1 (MiniMax-H3 video+audio gen, 0.0.0.0:8765)
+Wants=network-online.target
+After=network-online.target systemd-sysctl.service
+RequiresMountsFor=<board-data>
+
+[Service]
+Type=simple
+User=nvidia
+Group=nvidia
+WorkingDirectory=<board-data>/tela
+ExecStart=/usr/bin/bash <board-data>/tela/serve-tela-thor.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=600
+TimeoutStopSec=30
+LimitNOFILE=65535
+StandardOutput=append:<board-data>/tela/serve.log
+StandardError=append:<board-data>/tela/serve.log
+
+[Install]
+WantedBy=multi-user.target

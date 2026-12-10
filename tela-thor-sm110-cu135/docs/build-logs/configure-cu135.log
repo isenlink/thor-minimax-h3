@@ -1,0 +1,25 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- The CUDA compiler identification is NVIDIA 13.5.37
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/aarch64-linux-gnu-g++-13 - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: <build-host>/vllm034-validation-20261119-a/lib/python3.12/site-packages/nvidia/cu13/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: <build-host>/vllm034-validation-20261119-a/lib/python3.12/site-packages/nvidia/cu13/include (found version "13.5.37") 
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+CMake Warning at /usr/share/cmake-3.28/Modules/FindCUDAToolkit.cmake:1161 (message):
+  Could not find librt library, needed by CUDA::cudart_static
+Call Stack (most recent call first):
+  CMakeLists.txt:38 (find_package)
+
+
+-- Configuring done (4.2s)
+-- Generating done (0.3s)
+-- Build files have been written to: <build-host>/tela-thor-u-20261207/build-aarch64-cu135

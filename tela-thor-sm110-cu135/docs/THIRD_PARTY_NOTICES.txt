@@ -1,0 +1,140 @@
+Third-Party Software Notices and Licenses
+=========================================
+
+`tela` incorporates or distributes the following third-party software components,
+headers, assets, and runtime libraries. Each component remains subject to its
+original copyright and license terms.
+
+--------------------------------------------------------------------------------
+1. NVIDIA CUTLASS (BSD 3-Clause License)
+--------------------------------------------------------------------------------
+Location in source tree: native/third_party/cutlass/
+Upstream: https://github.com/NVIDIA/cutlass
+
+Copyright (c) 2017 - 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+2. nlohmann/json — JSON for Modern C++ (MIT License)
+--------------------------------------------------------------------------------
+Location in source tree: native/third_party/nlohmann/json.hpp
+Upstream: https://github.com/nlohmann/json (v3.12.0)
+
+MIT License
+
+Copyright (c) 2013-2025 Niels Lohmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+3. NVIDIA CUDA Toolkit Redistributable Runtime Libraries (NVIDIA CUDA EULA)
+--------------------------------------------------------------------------------
+Bundled in prebuilt binary releases:
+  - Linux:   lib/libcudart.so.12, lib/libcublasLt.so.12
+  - Windows: bin/cudart64_12.dll, bin/cublasLt64_12.dll
+
+Copyright (c) NVIDIA Corporation. All rights reserved.
+Distributed under the NVIDIA CUDA Toolkit End User License Agreement (EULA):
+  https://docs.nvidia.com/cuda/eula/index.html
+
+--------------------------------------------------------------------------------
+4. Qwen3-VL Tokenizer Assets (Apache License 2.0)
+--------------------------------------------------------------------------------
+Location in source tree / releases: assets/qwen2-tokenizer/
+  (vocab.json, merges.txt, tokenizer_config.json)
+Upstream: https://huggingface.co/Qwen/Qwen3-VL-32B-Instruct
+
+Copyright (c) Alibaba Cloud / Qwen Team.
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+these files except in compliance with the License. You may obtain a copy of the
+License at:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+--------------------------------------------------------------------------------
+5. Patched FFmpeg 5.1 (`ffmpeg_gazer`) — GNU LGPL v2.1 or later
+--------------------------------------------------------------------------------
+Bundled in Linux binary releases (dynamically linked):
+  - lib/libavformat.so.*
+  - lib/libavcodec.so.*
+  - lib/libavutil.so.*
+  - LICENSE.LGPL-2.1 (full GNU Lesser General Public License v2.1 text)
+
+`tela` dynamically links against a minimal, LGPL-only build of FFmpeg 5.1
+patched to expose H.264 macroblock residuals and skip flags for `--ref-tokens
+codec`. In compliance with Section 6 of the GNU LGPL v2.1, these libraries are
+linked dynamically as shared objects so recipients may modify and relink or
+replace them with a compatible version.
+
+Corresponding source and build recipe:
+  - Upstream FFmpeg 5.1 source tarball:
+      https://ffmpeg.org/releases/ffmpeg-5.1.tar.bz2
+      SHA-256: 32b56fb01ce90d452958ae25e91c9564abf49ed5453c127bec23c63e530aa8fa
+  - Codec gazer patch & build script:
+      https://github.com/sfumato-ai/tela/tree/main/native/third_party/ffmpeg_gazer
+      https://github.com/sfumato-ai/tela/blob/main/scripts/build_codec_gazer.sh
+
+Note on CodecOPSD reference algorithm:
+  The H.264 codec-pruning algorithm used by `--ref-tokens codec` is based on
+  "On-Policy Codec Distillation for Efficient All-in-One Video Generation"
+  (Boyang Wang, Kevin Blackburn-Matzen, Oindrila Saha, Matheus Gadelha,
+  Zezhou Cheng; https://github.com/Kiteretsu77/CodecOPSD). The patched FFmpeg
+  5.1 decoder (`ffmpeg-5.1.patch`) is licensed under GNU LGPL v2.1 or later.
+  Upstream CodecOPSD Python code and distilled weights are governed by the
+  upstream CodecOPSD License (research use only; commercial use requires a
+  separate license from the CodecOPSD authors).
+
+--------------------------------------------------------------------------------
+6. Pretrained Model Weights (Downloaded Separately by Users)
+--------------------------------------------------------------------------------
+Pretrained model weights are not bundled with `tela` binaries and remain
+subject to their respective upstream licenses, including:
+  - MiniMax-H3: MiniMax H3 Community License Agreement
+  - MiniMax-H3-Image: MiniMax-H3-Image Community License Agreement
+  - Viggle-Remake: MiniMax H3 Community License Agreement (Copyright © 2026 Viggle AI)
+  - Qwen3-VL-32B: Apache License 2.0

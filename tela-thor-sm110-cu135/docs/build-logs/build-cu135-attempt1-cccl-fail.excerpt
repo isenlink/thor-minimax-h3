@@ -1,0 +1,19 @@
+# 尝试1 构建失败摘录（坑①：CCCL 编译器/头兼容性检查）
+#
+# 出处：2026-12-09 后台进程 proc_63dd5c87566f 网关回执摘录（全文见会话历史
+#       20261209_190527_06341ccc）。原 build-cu135.log 被尝试2 的 tee 覆盖，
+#       故存此摘录留证；尝试2（链接失败）完整日志见 build-cu135-attempt2-linkfail.log。
+#
+# 复现条件：vllm034 验证 wheel 混装
+#   nvidia_cuda_nvcc/crt = 13.5.37，cuda_toolkit 头 = 13.0.3（CUDART_VERSION=13000），cccl = 13.3.5
+#   13.1 旧构建因 nvcc 与头同版未触发；pico 线不走 cutlass/CCCL 未触发。
+#
+# 失败点：[23/353] convolve.cu（经 cutlass conv 头链引入 CCCL）
+# 关键错误（逐字）：
+#   .../nvidia/cu13/include/cccl/cuda/std/__cccl/cuda_toolkit.h:41:8:
+#   error: #error "CUDA compiler and CUDA toolkit headers are incompatible, please check your include paths"
+# include 链：convolve.cu:6 → cutlass/conv/convolution.h → conv3d_problem_size.h → CCCL cuda_toolkit.h:41
+#
+# 修复（<requester>指令：用真 13.5 头，不用 CCCL_DISABLE_CTK_COMPATIBILITY_CHECK 逃生宏）：
+#   清华镜像 nvidia-cuda-runtime==13.5.37 wheel 头覆盖 cu135-toolkit include 树，
+#   _Static_assert(CUDART_VERSION==13050) 探针实证 -I 优先 → 尝试3（build-cu135.log）190/190 成功。

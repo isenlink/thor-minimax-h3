@@ -1,0 +1,7 @@
+*.safetensors
+*.mp4
+*.png
+*.log
+*.key
+build/
+.DS_Store
