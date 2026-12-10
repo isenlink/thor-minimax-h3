@@ -1,7 +1,7 @@
-# Stable Diffusion on NVIDIA DRIVE Thor / 车规域控上跑扩散模型（视频+音频 / 图片 两条线）
+# MiniMax-H3 生成引擎 on NVIDIA DRIVE Thor / 车规域控上跑扩散模型（视频+音频 / 图片 两条线）
 
 > 民间实测记录：在 NVIDIA DRIVE Thor 域控板（p3960-0010 / Tegra264 / sm_101a, DriveOS 7.0.3, CUDA 12.8）上，
-> 用 `stable-diffusion.cpp` 跑通**两条并列生成线** —— 一个交叉编译好的 aarch64 二进制（`sd-cli`），
+> 用 `stable-diffusion.cpp` 引擎跑通**两条并列生成线** —— 一个交叉编译好的 aarch64 二进制（`sd-cli`），
 > **无需 PyTorch / ComfyUI / docker**：
 >
 > - **视频线（MiniMax-H3）**：联合视频+音频生成，43 GB 权重塞进 46 GiB 统一内存池，**必须独占池**，
@@ -11,7 +11,7 @@
 > 两条线共用同一个二进制，差别只在资源画像（独占池 vs 可共存）。
 >
 > Grassroots field notes: running **two parallel generation lines** on an NVIDIA DRIVE Thor automotive
-> domain controller via `stable-diffusion.cpp` — one prebuilt aarch64 binary, no PyTorch/ComfyUI:
+> domain controller via the `stable-diffusion.cpp` engine — one prebuilt aarch64 binary, no PyTorch/ComfyUI:
 > **MiniMax-H3** (joint video+audio, 43 GB weights, pool-exclusive) and **Z-Image-Turbo** (text-to-image,
 > ~7 GB weights, coexists with a resident LLM). Full measured performance on real hardware.
 
@@ -45,6 +45,10 @@
 >
 > **⚡ GitHub 下载慢/不通时，走百度网盘镜像**（`sd-cpp-thor-sm101-20260917.tar.gz`，111 MB，内容 = sd-cli + sd-server + SHA256SUMS）：
 > 🔗 **<https://pan.baidu.com/s/1-FiOwmedrh6bMgVGnM14mA?pwd=vxrw>** （提取码 `vxrw`，解包后 `sha256sum -c SHA256SUMS` 核验）
+>
+> **🆕 tela 新线（2026-12-10）** — `sfumato-ai/tela` v0.5.1 引擎移植到 Thor sm_110，纯 INT8 + tcgen05 张量核心，
+> 比 sd.cpp 快 3×。预编译二进制见 [Releases · tela-v0.5.1-cu135-thor-sm110](https://github.com/isenlink/thor-minimax-h3/releases/tag/tela-v0.5.1-cu135-thor-sm110)，
+> 全套脚本/文档/权重坐标见分支 [`tela-thor-sm110-cu135`](https://github.com/isenlink/thor-minimax-h3/tree/tela-thor-sm110-cu135)。
 
 | 文档 | 内容 |
 |---|---|
