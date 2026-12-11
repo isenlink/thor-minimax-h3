@@ -1,5 +1,20 @@
 # MiniMax-H3 生成引擎 on NVIDIA DRIVE Thor / 车规域控上跑扩散模型（视频+音频 / 图片 两条线）
 
+## 从这里开始 / Start here
+
+| 你想要 | 去哪 |
+|---|---|
+| **新访问者：直接走当前推荐线（tela，5.17s 音视频生成 52s 端到端）** | [TL;DR · 当前推荐](#-当前推荐tela-线768448--124-帧--517-s-片--8-步-turbo-lora) → [Release `tela-v0.5.1-cu135-thor-sm110`](https://github.com/isenlink/thor-minimax-h3/releases/tag/tela-v0.5.1-cu135-thor-sm110) → 分支 [`tela-thor-sm110-cu135`](https://github.com/isenlink/thor-minimax-h3/tree/tela-thor-sm110-cu135)（全套脚本/文档/权重坐标） |
+| 历史线（sd.cpp 二进制，视频+图片两条，后台批量出片） | [TL;DR · 历史线](#-历史线sdcpp864480--56124-帧--8-步stable-diffusioncpp) → [预编译二进制快速开始](docs/05-prebuilt-binary/prebuilt-binary-quickstart.md) → [Releases](https://github.com/isenlink/thor-minimax-h3/releases) |
+| 视频线（MiniMax-H3 带音轨）下载即用 | [docs/02 quickstart](docs/02-h3-video-audio/minimax-h3-quickstart.md) |
+| 图片线（Z-Image-Turbo 文生图，可与常驻 LLM 共存）下载即用 | [docs/07 quickstart](docs/07-z-image/z-image-quickstart.md) |
+| CUDA 13 前向兼容提速线（ComfyUI cu130，3.63×） | [docs/08](docs/08-cuda13-forward-compat/README.md) |
+| 分辨率上限/显存腾挪实测（1344×768 跑通） | [docs/04](docs/04-resolution-vram/resolution-vram-measured.md) |
+| 把出图部署成 HTTP 服务（给 Agent 调用） | [docs/06](docs/06-http-api/http-api-deployment.md) |
+| 踩坑排障（症状索引） | [docs/03](docs/03-troubleshooting/troubleshooting.md) |
+| 实测产物样片（视频三档 + 图片两档） | [samples/](samples/README.md) |
+| 全部文档导航表（含池门禁/HTTP 服务脚本） | [文档导航](#文档导航) |
+
 > 民间实测记录：在 NVIDIA DRIVE Thor 域控板（p3960-0010 / Tegra264 / sm_101a, DriveOS 7.0.3, CUDA 12.8）上，
 > 用 `stable-diffusion.cpp` 引擎跑通**两条并列生成线** —— 一个交叉编译好的 aarch64 二进制（`sd-cli`），
 > **无需 PyTorch / ComfyUI / docker**：
